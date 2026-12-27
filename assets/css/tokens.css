@@ -1,0 +1,30 @@
+@font-face{font-family:Alexandria;src:url(../fonts/alexandria-arabic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Alexandria;src:url(../fonts/alexandria-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Vazirmatn;src:url(../fonts/vazirmatn-arabic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Vazirmatn;src:url(../fonts/vazirmatn-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+
+:root{
+  --display:Alexandria,Tahoma,sans-serif; --body:Vazirmatn,Tahoma,sans-serif;
+  /* ورق مربعات أزرق وحبر نيلي */
+  --paper:#eaf1fb; --sheet:#fff; --sheet2:#f4f8fe; --ink:#1c2756; --soft:#55618c; --line:#c9d6ee; --grid:#d3dff3;
+  /* ألوان الدروس */
+  --coral:#c63a24; --blue:#1d62d6; --violet:#7a3fd0; --teal:#0b7f86; --orange:#b85a00; --pink:#c02a78; --indigo:#3f4fc4; --green:#1f7a33;
+  /* لون كل فصل، ونسخته النصية */
+  --ch1:#2f3fb0; --ch2:#0a6b5c; --ch3:#8b1f57; --ch4:#a3470c; --ch1t:#2f3fb0; --ch2t:#0a6b5c; --ch3t:#8b1f57; --ch4t:#a3470c;
+  --why:#5b2fb8; --why-bg:#efe8ff;
+  /* دلالات ثابتة في كل الموقع */
+  --rule:#1d62d6; --rule-bg:#e3edff; --warn:#b4231d; --warn-bg:#ffe6e2; --ok:#0a7a47; --ok-bg:#daf6e6; --extra:#7a5200; --extra-bg:#fff1c9;
+  /* ألوان الخطوات */
+  --s0:#7a3fd0; --s1:#b85a00; --s2:#0b7f86; --s3:#c02a78; --s4:#3a55c9;
+  --l1:#1d62d6; --l2:#d8452e; --l3:#0a7a47; --l4:#7a3fd0; --l5:#b85a00;
+  --hl:#c4185f; --hue:#2b3a8f; --on:#fff; color-scheme:light;
+}
+:root[data-theme=dark]{
+  --paper:#111a38; --sheet:#1a2549; --sheet2:#212e58; --ink:#edf2ff; --soft:#aab7e0; --line:#354576; --grid:#2c3b69;
+  --coral:#ff8a73; --blue:#7db0ff; --violet:#bd9bff; --teal:#4fd0d3; --orange:#ffb35c; --pink:#ff8fc4; --indigo:#a3b0ff; --green:#86dd8f;
+  --ch1:#3a4bc4; --ch2:#0b7565; --ch3:#99285f; --ch4:#a84c12; --ch1t:#a3b0ff; --ch2t:#5fdcc6; --ch3t:#ff9ccb; --ch4t:#ffb37d; --why:#cbb4ff; --why-bg:#33285e;
+  --rule:#7db0ff; --rule-bg:#1f3568; --warn:#ff9d92; --warn-bg:#4b2437; --ok:#5fe0a0; --ok-bg:#174539; --extra:#ffd772; --extra-bg:#453a27;
+  --s0:#bd9bff; --s1:#ffb35c; --s2:#4fd0d3; --s3:#ff8fc4; --s4:#9db0ff;
+  --l1:#7db0ff; --l2:#ff8a73; --l3:#5fe0a0; --l4:#bd9bff; --l5:#ffb35c;
+  --hl:#ff8fc4; --hue:#9db0ff; --on:#111a38; color-scheme:dark;
+}
