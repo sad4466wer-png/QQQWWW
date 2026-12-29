@@ -32,8 +32,9 @@
   /* ---------- الغلاف: اختيار الفصل ---------- */
   const NAMES = ['', 'الفصل الأول', 'الفصل الثاني', 'الفصل الثالث', 'الفصل الرابع'];
   const cover = () => {
-    const l = db.last && lessonOf(db.last[0]);
+    const l = db.last && lessonOf(db.last[0]), on = App.Exam.running();
     main.innerHTML = `<header class="cvh"><h1>أي فصل تذاكر اليوم؟</h1>${l ? `<a class="btn next" href="#/${db.last.join('/')}">أكمل من حيث توقفت: <bdi dir="ltr">${l.id}</bdi> ${l.short}</a>` : '<p>اختر الفصل، وستجد دروسه وأمثلته واختباراته كما في كتابك.</p>'}</header>
+<a class="exband" href="#/exam"><b>${on ? App.Exam.title(db.exam.c) : 'اختبار شامل'}</b><span>${on ? `لم تسلّمه بعد. ${App.Exam.left() ? `بقي ${App.qn(App.Exam.left())}.` : 'أجبت عن كل الأسئلة.'}` : 'اختبر نفسك في فصل كامل، أو اجمع أكثر من فصل في اختبار واحد.'}</span><em>${on ? 'أكمل الاختبار' : 'اختر الفصول'}</em></a>
 <div class="cover">${App.chapters.map((c) => { const p = cpct(c), L = App.lessonsOf(c.id); return `<a class="cpan" style="--c:var(--ch${c.id})" href="#/c${c.id}"><span class="art" aria-hidden="true">${App.art[c.id]()}</span><span class="cin"><span class="cn">${NAMES[c.id]}</span><b>${c.title}</b><span class="cl">${L.map((x) => `<span><bdi dir="ltr">${x.id}</bdi> ${x.short}</span>`).join('')}</span><span class="cb2"><i style="width:${p}%"></i></span><span class="cp">${p ? `أنجزت ${p}%` : `${L.length} دروس، لم تبدأ بعد`}</span></span></a>`; }).join('')}</div>`;
   };
 
@@ -42,6 +43,7 @@
     const L = App.lessonsOf(c.id), T = App.testsOf(c.id);
     main.innerHTML = `<section class="hero" style="--c:var(--ch${c.id})"><div class="ht"><p class="cn">${NAMES[c.id]}</p><h1>${c.title}</h1><p>${c.intro}</p><div class="row"><a class="btn onc" href="#/${L[0].id}/concepts">ابدأ بالدرس الأول</a><a class="btn onc line" href="#/c${c.id}/sheet">ملخص قوانين الفصل</a></div></div><div class="hg" id="demo"></div></section>
 <section><h2>دروس الفصل</h2><div class="lessons">${L.map((l) => `<a class="lcard" style="--hue:var(--${l.hue})" href="#/${l.id}/concepts"><b class="ln" dir="ltr">${l.id}</b><h3>${l.title}</h3><p>${l.goal}</p><span class="bar"><i style="width:${pct(l)}%"></i></span><span class="lp">${pct(l) ? 'أنجزت ' + pct(l) + '%' : 'لم تبدأ بعد'}</span></a>`).join('')}</div></section>
+<section><h2>اختبار شامل للفصل</h2><a class="exband in" href="#/exam/${c.id}"><b>${App.Exam.title([c.id])}</b><span>أسئلة جديدة من كل دروس الفصل، والتصحيح والخطوات بعد التسليم.${App.Exam.best([c.id]) != null ? ` أفضل نتيجة لك: ${App.Exam.best([c.id])}%.` : ''}</span><em>ابدأ</em></a></section>
 ${T.length ? `<section><h2>اختبارات الفصل من الكتاب</h2><div class="tests">${T.map((t) => { const s = tests()[`${c.id}/${t.id}`]; return `<a class="tcard" href="#/c${c.id}/${t.id}"><b>${t.title}</b><span>${App.qn(t.items.length)}، ص ${t.pages}</span><em class="${s >= PASS ? 'ok' : ''}">${s == null ? 'لم تختبر بعد' : `أفضل نتيجة ${s}%`}</em></a>`; }).join('')}</div></section>` : ''}
 <section class="two"><div><h2>طريقة المذاكرة في كل درس</h2><ol class="path">${['اقرأ القواعد وافهمها قبل أن تحل.', 'تابع أمثلة الكتاب خطوة خطوة، واضغط «ليش؟» إن لم تفهم سبب الخطوة.', 'حاول في «تحقق من فهمك» ثم أظهر الخطوات.', 'حل أسئلة «تأكد» كاملة.', 'خذ اختبار الدرس من أسئلة الكتاب، والنجاح من 70%.', 'تدرّب على مسائل جديدة بأرقام مختلفة.'].map((t) => `<li>${t}</li>`).join('')}</ol></div>
 <div><h2>دلالة الألوان</h2><ul class="keys"><li class="k-rule">قاعدة أو مفهوم من الكتاب</li><li class="k-step">خطوة حل، ولكل خطوة لون</li><li class="k-why">ليش؟ سبب الخطوة أو أصل القاعدة</li><li class="k-extra">توضيح إضافي ليس من الكتاب</li><li class="k-warn">تنبيه أو خطأ شائع</li><li class="k-ans">الجواب النهائي</li></ul></div></section>
@@ -128,7 +130,7 @@ ${T.length ? `<section><h2>اختبارات الفصل من الكتاب</h2><di
 
   /* ---------- دفتر الأخطاء ---------- */
   const addMiss = (k) => { miss()[k] = 1; save(); };
-  const find = (key) => { const [k, id, i] = key.split('|'); if (id[0] === 'c') { const t = App.testsOf(id.slice(1)).find((x) => x.id === k); return t && [t.items[i], `${t.title}، ${NAMES[id.slice(1)]}`]; } const l = lessonOf(id); return l && l[k] && [l[k][i], `الدرس <bdi dir="ltr">${id}</bdi>`]; };
+  const find = (key) => { const [k, id, i] = key.split('|'); if (k === 'exam') { const [g, s] = i.split('~').map(Number), G = App.gens[id] && App.gens[id][g]; return G && [{ title: G.t, ...G.make(M.rng(s)) }, `من اختبار شامل، الدرس <bdi dir="ltr">${id}</bdi>`]; } if (id[0] === 'c') { const t = App.testsOf(id.slice(1)).find((x) => x.id === k); return t && [t.items[i], `${t.title}، ${NAMES[id.slice(1)]}`]; } const l = lessonOf(id); return l && l[k] && [l[k][i], `الدرس <bdi dir="ltr">${id}</bdi>`]; };
   const mistakes = () => {
     const A = Object.keys(miss()).map((k) => [k, find(k)]).filter(([k, f]) => (f && f[0]) || (delete miss()[k], false));
     main.innerHTML = `<header class="lh flat"><div><h1>دفتر الأخطاء</h1><p>كل سؤال أخطأت فيه يُحفظ هنا. حلّه مرة أخرى حلًا صحيحًا ليُحذف من الدفتر.</p></div></header>` + (A.length ? A.map(([k, [q, w]]) => `<p class="from">${w}</p>` + App.renderProblem({ ...q, title: q.title, a: ansText(q), f: asFields(q) }, { key: k, onRight: () => { delete miss()[k]; save(); } })).join('') : `<div class="none"><p>لا توجد أخطاء محفوظة. ابدأ باختبار أي درس، وما تخطئ فيه سيظهر هنا.</p><a class="btn next" href="#/">اختر فصلًا</a></div>`);
@@ -163,16 +165,17 @@ ${T.length ? `<section><h2>اختبارات الفصل من الكتاب</h2><di
   const paintTheme = () => ($('#theme').textContent = document.documentElement.dataset.theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي');
 
   /* ---------- التوجيه ----------
-     #/ الغلاف   #/c2 الفصل   #/c2/mid اختبار   #/c2/sheet ملخص   #/2-1/quiz درس   #/mistakes */
+     #/ الغلاف   #/c2 الفصل   #/c2/mid اختبار   #/c2/sheet ملخص   #/2-1/quiz درس   #/mistakes   #/exam/2-3 اختبار شامل */
   const route = () => {
     const [, id = '', s] = location.hash.split('/'), l = lessonOf(id), c = l ? chapterOf(l.chapter) : id[0] === 'c' ? chapterOf(id.slice(1)) : null, t = c && !l && App.testsOf(c.id).find((x) => x.id === s);
     const hue = l ? `var(--${l.hue})` : c ? `var(--ch${c.id}t)` : ''; if (hue) document.documentElement.style.setProperty('--hue', hue); else document.documentElement.style.removeProperty('--hue');
     App.graphs = {}; let title = 'مذاكرة رياضيات 2-1';
     if (l) { const v = views[s] ? s : 'concepts'; cur = { c, l, view: 'lesson' }; lesson(l, v); title = l.title; }
     else if (t) { cur = { c, view: 'test' }; testPage(c, t); title = `${t.title}، ${NAMES[c.id]}`; } else if (c && s === 'sheet') { cur = { c, view: 'sheet' }; sheet(c); title = 'ملخص القوانين'; }
-    else if (c) { cur = { c, view: 'chapter' }; chapter(c); title = c.title; } else if (id === 'mistakes') { cur = { view: 'miss' }; mistakes(); title = 'دفتر الأخطاء'; } else { cur = { view: 'cover' }; cover(); }
+    else if (c) { cur = { c, view: 'chapter' }; chapter(c); title = c.title; } else if (id === 'exam') { cur = { view: 'exam' }; App.Exam.view(s); title = 'اختبار شامل'; } else if (id === 'mistakes') { cur = { view: 'miss' }; mistakes(); title = 'دفتر الأخطاء'; } else { cur = { view: 'cover' }; cover(); }
     document.body.dataset.view = cur.view; document.title = title; save(); scrollTo(0, 0);
     const on = $('.stop.on'); if (on) rail.scrollLeft += on.getBoundingClientRect().left - rail.getBoundingClientRect().left - rail.clientWidth / 2 + on.clientWidth / 2;
   };
+  App.Exam.mount({ main, PASS, db: () => db, save, miss: (k) => { miss()[k] = 1; }, go: (h) => { if (location.hash === h) route(); else location.hash = h; } });
   addEventListener('hashchange', route); paintTheme(); route();
 })();

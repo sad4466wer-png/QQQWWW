@@ -107,7 +107,7 @@ const V = {
   prop: (v) => { const js = v.eq.replace(/\\cdot /g, '*').replace(/\\cdot/g, '*').replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '($1/$2)').replace(/(\d)([x(])/g, '$1*$2').split('='); return near(E(js[0], { x: 2.3 }), E(js[1], { x: 2.3 })); },
   inv: (v, f) => near(f[0].a + v.x, 0) && near(f[1].a * v.x, 1), pct: (v, f) => near(v.c.map((c) => (c * v.p) / 100).reduce((a, b) => a + b), f[0].a),
   simp: (v, f) => { const [k, a, b, l, c, d] = v.p, g = (x, y) => k * (a * x + b * y) + l * (c * x + d * y); return near(g(1, 0), f[0].a) && near(g(0, 1), f[1].a); },
-  rel: (v, f) => { const X = new Set(v.P.map((p) => p[0])).size, Y = new Set(v.P.map((p) => p[1])).size; return X === f[0].a && Y === f[1].a && f[2].a === (X < v.P.length ? 0 : Y < v.P.length ? 1 : 2); },
+  rel: (v, f) => { const X = new Set(v.P.map((p) => p[0])).size, Y = new Set(v.P.map((p) => p[1])).size; const eqS = (a, k) => a.length === new Set(v.P.map((p) => p[k])).size && a.every((z) => v.P.some((p) => p[k] === z)); return eqS(f[0].a, 0) && eqS(f[1].a, 1) && f[2].a === (X < v.P.length ? 0 : Y < v.P.length ? 1 : 2); },
   eval: (v, f) => { const [a, b, c, n] = v.p; return near((a * n + b) * n + c, f[0].a); }, evalx: (v, f) => { const [a, b, c, k] = v.p; return [1, 2, -3].every((y) => near(a * (k * y) ** 2 + b * k * y + c, f[0].a * y * y + f[1].a * y + f[2].a)); },
   eq: (v, f) => f[0].a === { vert: 0, par: 1, line: 2 }[v.kind] && f[1].a === (v.kind === 'par' ? ([-9, 0, 9].every((x) => v.a * x * x + v.c >= v.c) ? 1 : 2) : 0),
   piece: (v, f) => { const [h, a, b, c, d, le, n] = v.p, F = (x) => ((le ? x <= h : x < h) ? a * x + b : c * x + d); return [n, h, h + 2].every((x, i) => F(x) === f[i].a); },

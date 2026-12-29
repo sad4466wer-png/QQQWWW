@@ -14,7 +14,7 @@
         '+': [['الجمع', r`$$(f+g)(x)=(${pt(A)})+(${pt(B)})=${pt(S)}$$`, 'fops'], `$(f+g)(x)=${pt(S)}$`, [ex('$(f+g)(x)=$', ps(S), 'expanded')]],
         '-': [['الطرح', r`وزّع السالب على كل حدود $g$: $$(f-g)(x)=(${pt(A)})-(${pt(B)})=${pt(D)}$$`, 'fops'], `$(f-g)(x)=${pt(D)}$`, [ex('$(f-g)(x)=$', ps(D), 'expanded')]],
         '*': [['الضرب', r`$$(f\cdot g)(x)=(${pt(A)})(${pt(B)})=${pt(M)}$$`, 'fops'], r`$(f\cdot g)(x)=${pt(M)}$`, [ex(r`$(f\cdot g)(x)=$`, ps(M), 'expanded')]],
-        '/': [['القسمة', r`$$\left(\frac fg\right)(x)=${fr(A, B)}$$ المقام صفر عندما $x=${z.map(Q.tex).join(r`\text{ , }x=`)}$ ، فتستثنى من المجال.`, 'fops'], r`$\left(\frac fg\right)(x)=${fr(A, B)}\;,\;x\ne${z.map(Q.tex).join(',')}$`, [ex(r`$\left(\frac fg\right)(x)=$`, fr(A, B, 1), 'any'), z.length > 1 ? { type: 'set', label: 'القيم المستثناة', a: z.map(Q.str) } : { label: r`$x\ne$`, a: Q.str(z[0]) }]],
+        '/': [['القسمة', r`$$\left(\frac fg\right)(x)=${fr(A, B)}$$ المقام صفر عندما $x=${z.map(Q.tex).join(r`\text{ , }x=`)}$ ، فتستثنى من المجال.`, 'fops'], r`$\left(\frac fg\right)(x)=${fr(A, B)}\;,\;x\ne${z.map(Q.tex).join(',')}$`, [ex(r`$\left(\frac fg\right)(x)=$`, fr(A, B, 1), 'any'), z.length > 1 ? { type: 'set', list: 1, label: 'القيم المستثناة', a: z.map(Q.str) } : { label: r`$x\ne$`, a: Q.str(z[0]) }]],
       }, K = only ? [].concat(only) : ['+', '-', '*', '/'];
       const nm = { '+': '(f+g)(x)', '-': '(f-g)(x)', '*': r`(f\cdot g)(x)`, '/': r`\left(\frac fg\right)(x)` };
       return { q: r`إذا كان $f(x)=${pt(A)}$ و $g(x)=${pt(B)}$ ، فأوجد ${K.map((k) => `$${nm[k]}$`).join(' و ')}.`, steps: K.map((k) => all[k][0]), a: K.map((k) => all[k][1]).join('\n'), f: K.flatMap((k) => all[k][2]), fg: [ps(A), ps(B)], ks: K };

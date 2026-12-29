@@ -18,10 +18,11 @@
   App.stepOf = step;
 
   /* أنواع الحقول: عدد {a:5 أو '3/4'}، عبارة {type:'expr',a:'(x+2)(x-3)',form}، مجموعة حلول {type:'set',a:[..]}، مصفوفة {type:'matrix',a:[[..]]}، choice، multi */
-  const typed = (f) => f.type !== 'choice' && f.type !== 'multi';
+  const typed = App.typed;
   const flat = (f) => (Array.isArray(f.a) ? f.a.flat() : [f.a]).map(String);
   const keysOf = (F) => {
-    const t = F.filter(typed).flatMap((f) => flat(f).concat(f.keys || [])).join(' '), k = ['frac'], bare = t.replace(/sqrt|root|abs|frac/g, '');
+    const t = F.filter(typed).flatMap((f) => flat(f).concat(f.keys || [])).join(' '), k = F.some((f) => f.list) ? [',', '{', '}'] : [], bare = t.replace(/sqrt|root|abs|frac/g, '');
+    if (!F.every((f) => !typed(f) || f.list) || /\//.test(t)) k.push('frac');
     if (/\^/.test(t) || F.some((f) => f.type === 'expr' && /[a-z]/i.test(bare))) k.push('sup'); if (/sqrt/.test(t)) k.push('sqrt'); if (/root/.test(t)) k.push('root'); if (/abs/.test(t)) k.push('abs');
     [...new Set(bare.match(/[a-zA-Z]/g) || [])].sort().forEach((c) => k.push(c)); if (/\(/.test(bare)) k.push('(', ')'); k.push('+', '-'); return k;
   };
@@ -32,10 +33,11 @@
     const lab = f.label ? `<span class="fl">${rich(f.label)}</span>` : '';
     if (!typed(f)) return `<fieldset class="field ${f.type}" data-f="${i}"><legend>${rich(f.label)}</legend><div class="opts">${f.o.map((o, k) => `<button type="button" class="opt" data-k="${k}" aria-pressed="false">${o.includes('<svg') ? rich0(o) : rich(o)}</button>`).join('')}</div></fieldset>`;
     if (f.type === 'matrix') return `<div class="field math" data-f="${i}">${labeled(f, `<span class="mgrid" dir="ltr" data-c="${f.a[0].length}" style="--c:${f.a[0].length}">${f.a.flat().map((_, k) => App.mathBox(`data-i="${k}"`)).join('')}</span>`)}</div>`;
+    if (f.list) return `<div class="field math" data-f="${i}">${lab}${App.mathBox('data-i="0" data-list="1"')}<small>اكتب العناصر وبينها فاصلة أو مسافة، مثل <bdi dir="ltr">1, 2, 3</bdi></small></div>`;
     if (f.type === 'set') return `<div class="field math" data-f="${i}">${lab}<span class="mset">${f.a.map((_, k) => App.mathBox(`data-i="${k}"`)).join('<em>،</em>')}</span><small>الترتيب غير مهم</small></div>`;
     return `<div class="field math" data-f="${i}">${labeled(f, App.mathBox('data-i="0"'))}${f.unit ? `<span>${f.unit}</span>` : ''}</div>`;
   };
-  App.fieldsHTML = (F) => `<form class="fields" novalidate>${F.map(fieldHTML).join('')}${F.some(typed) ? App.keypad(keysOf(F)) : ''}<div class="row"><button class="btn check" type="submit">تحقّق من إجابتي</button></div><div class="verdict" role="status" hidden></div></form>`;
+  App.fieldsHTML = (F, bare) => `<form class="fields" novalidate>${F.map(fieldHTML).join('')}${F.some(typed) ? App.keypad(keysOf(F)) : ''}${bare ? '' : '<div class="row"><button class="btn check" type="submit">تحقّق من إجابتي</button></div><div class="verdict" role="status" hidden></div>'}</form>`;
   const rich0 = (o) => o.replace(/\$([^$]+)\$/g, (_, t) => tex(t));
 
   /**
@@ -45,8 +47,8 @@
     const id = 'p' + ++n;
     store.set(id, { p, o, shown: 0, done: false });
     return `<article class="problem" id="${id}" data-key="${o.key || ''}">
-<header class="q"><div class="qmeta">${p.n ? `<b class="qn">${p.n}</b>` : ''}${p.title ? `<h3>${rich(p.title)}</h3>` : ''}<span class="src ${p.src ? 'book' : 'site'}">${p.src ? `من الكتاب، ص ${p.src}` : 'مسألة مولّدة'}</span></div><div class="qt">${rich(p.q)}</div>${p.note ? `<p class="flag"><b>ملاحظة على النص:</b> ${rich(p.note)}</p>` : ''}${p.g ? richGraph(p.g) : ''}</header>
-${p.f ? App.fieldsHTML(p.f) : ''}
+<header class="q"><div class="qmeta">${p.n ? `<b class="qn">${p.n}</b>` : ''}${p.title ? `<h3>${rich(p.title)}</h3>` : ''}${o.tag || `<span class="src ${p.src ? 'book' : 'site'}">${p.src ? `من الكتاب، ص ${p.src}` : 'مسألة مولّدة'}</span>`}</div><div class="qt">${rich(p.q)}</div>${p.note ? `<p class="flag"><b>ملاحظة على النص:</b> ${rich(p.note)}</p>` : ''}${p.g ? richGraph(p.g) : ''}</header>
+${o.form || (p.f ? App.fieldsHTML(p.f) : '')}
 <ol class="steps"></ol><div class="ans-slot"></div><div class="row ctl"></div></article>`;
   };
   // الرسوم قد تحوي معادلات في مفتاح الألوان
@@ -62,7 +64,7 @@ ${p.f ? App.fieldsHTML(p.f) : ''}
   App.paintControls = (id) => {
     const el = document.getElementById(id), st = store.get(id); if (!el || !st) return;
     const T = st.p.steps.length, c = el.querySelector('.ctl');
-    if (st.done) c.innerHTML = `<button class="btn ghost" data-act="reset">إخفاء الحل والمحاولة من جديد</button>`;
+    if (st.done) c.innerHTML = `<button class="btn ghost" data-act="reset">${st.o.view ? 'إخفاء الخطوات' : 'إخفاء الحل والمحاولة من جديد'}</button>`;
     else if (st.shown >= T) c.innerHTML = `<button class="btn result" data-act="answer">إظهار الجواب النهائي</button>`;
     else c.innerHTML = `<button class="btn next" data-act="next">إظهار الخطوة التالية <span class="cnt">${st.shown + 1} من ${T}</span></button><button class="btn ghost" data-act="all">إظهار الحل كاملًا</button>`;
   };
@@ -82,45 +84,34 @@ ${p.f ? App.fieldsHTML(p.f) : ''}
     if (a === 'next' || a === 'answer') (a === 'next' ? ol.lastElementChild : el.querySelector('.answer')).scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   };
 
-  /** true صحيح، false خطأ، null فارغ، undefined غير مفهوم، 'form' القيمة صحيحة لكن الصورة غير مبسطة */
-  const X = App.X;
-  const one = (v, a, form, pos) => {
-    if (v == null || String(v).trim() === '') return null;
-    let S; try { S = X.parse(String(v)); } catch { return undefined; }
-    const A = X.parse(String(a)), num = !X.vars(A).size, sv = [...X.vars(S)], av = X.vars(A);
-    if (sv.some((c) => !av.has(c)) && num) return undefined;
-    if (!X.same(A, S, pos)) { if (num && !/sqrt|root|i/.test(String(a))) { const p = X.ev(S, {}), q = X.ev(A, {}); if (Math.abs(p[1]) < 1e-9 && Math.abs(p[0] - q[0]) < 1.001e-3 && !Number.isInteger(q[0]) && X.plain(S)) return true; } return false; }
-    if (num && X.plain(A)) return X.plain(S) ? true : 'form';
-    return X.tidy(S, A, form) ? true : 'form';
-  };
-  App.grade = (f, v) => {
-    if (f.type === 'choice') return v == null ? null : v === f.a;
-    if (f.type === 'multi') return !v || !v.length ? null : v.slice().sort().join() === f.a.slice().sort().join();
-    if (f.type === 'matrix' || f.type === 'set') {
-      const vs = [].concat(v).flat(); let A = f.a.flat(), res;
-      if (f.type === 'set') { const left = A.slice(); res = vs.map((x) => { let st = one(x, left[0] ?? A[0], f.form); if (st == null) return st; for (let k = 0; k < left.length; k++) { const r = one(x, left[k], f.form); if (r === true || r === 'form') { left.splice(k, 1); return r; } } return false; }); } else res = vs.map((x, k) => one(x, A[k], f.form));
-      const all = res.some((r) => r === null) ? null : res.some((r) => r === undefined) ? undefined : res.some((r) => r === false) ? false : res.some((r) => r === 'form') ? 'form' : true;
-      App.lastCells = res; return all;
-    }
-    App.lastCells = null; const z = one(v, f.a, f.form, f.pos);
-    // مسائل التقريب: يُقبل كل عدد ضمن هامش التقريب
-    if (z === false && f.tol) { try { const S = X.parse(String(v)), p = X.ev(S, {}); if (X.plain(S) && Math.abs(p[0] - App.Q.num(f.a)) <= f.tol) return true; } catch { return undefined; } }
-    return z;
+  App.act = act;
+  /** إجابات النموذج: رقم الخيار، أو قائمة خيارات، أو نصوص الخانات */
+  App.readForm = (form, F) => F.map((f, i) => {
+    const fe = form.querySelector(`[data-f="${i}"]`);
+    if (!typed(f)) { const v = [...fe.querySelectorAll('.opt[aria-pressed=true]')].map((b) => +b.dataset.k); return f.type === 'choice' ? v[0] ?? null : v; }
+    return [...fe.querySelectorAll('.mbox')].map(App.mathValue);
+  });
+  App.fillForm = (form, F, V) => F.forEach((f, i) => {
+    const fe = form.querySelector(`[data-f="${i}"]`), v = V && V[i]; if (v == null) return;
+    if (!typed(f)) fe.querySelectorAll('.opt').forEach((b) => b.setAttribute('aria-pressed', String([].concat(v).includes(+b.dataset.k)))); else fe.querySelectorAll('.mbox').forEach((b, k) => App.mathSet(b, v[k] || ''));
+  });
+  App.gradeValue = (f, v) => App.grade(f, typed(f) && f.type !== 'set' && f.type !== 'matrix' ? (v || [])[0] : v);
+  /** يلوّن الخانات ويعيد نتيجة كل حقل */
+  App.markForm = (form, F, V = App.readForm(form, F)) => {
+    const notes = [], R = F.map((f, i) => {
+      const fe = form.querySelector(`[data-f="${i}"]`), r = App.gradeValue(f, V[i]); if (App.note) notes.push(App.note);
+      if (typed(f)) { const cells = App.lastCells; fe.querySelectorAll('.mbox').forEach((b, k) => { const c = cells ? cells[k] : r; b.classList.toggle('right', c === true); b.classList.toggle('wrong', c === false || c === undefined); b.classList.toggle('almost', c === 'form'); }); }
+      fe.classList.toggle('right', r === true); fe.classList.toggle('wrong', r === false); return r;
+    });
+    App.notes = notes; return R;
   };
   /** يصحح نموذجًا كاملًا ويلوّن الخانات ويكتب الحكم. يعيد: ok | no | wait */
   App.gradeForm = (form, F) => {
-    const S = F.map((f, i) => {
-      const fe = form.querySelector(`[data-f="${i}"]`); let r;
-      if (!typed(f)) { const v = [...fe.querySelectorAll('.opt[aria-pressed=true]')].map((b) => +b.dataset.k); r = App.grade(f, f.type === 'choice' ? v[0] : v); } else {
-        const B = [...fe.querySelectorAll('.mbox')], v = B.map(App.mathValue); r = App.grade(f, f.type ? (f.type === 'expr' ? v[0] : v) : v[0]);
-        const cells = App.lastCells || [r]; B.forEach((b, k) => { b.classList.toggle('right', cells[k] === true); b.classList.toggle('wrong', cells[k] === false || cells[k] === undefined); b.classList.toggle('almost', cells[k] === 'form'); });
-      }
-      fe.classList.toggle('right', r === true); fe.classList.toggle('wrong', r === false); return r;
-    });
+    const S = App.markForm(form, F), note = App.notes.join(' ');
     const out = form.querySelector('.verdict'), say = (k, t, d) => { out.hidden = false; out.className = 'verdict ' + k; out.innerHTML = `<b>${t}</b><span>${d}</span>`; };
     if (S.includes(null)) { say('v-wait', 'بقيت خانة فارغة', 'أكمل كل الخانات ثم اضغط تحقّق.'); return 'wait'; }
-    if (S.includes(undefined)) { say('v-wait', 'لم أفهم ما في الخانة الحمراء', 'اكتب عددًا أو كسرًا أو عبارة بالرموز الظاهرة في اللوحة.'); return 'wait'; }
-    if (S.includes(false)) { const k = S.filter((x) => x === false).length; say('v-no', 'الإجابة غير صحيحة بعد', S.length > 1 ? `راجع ${k === 1 ? 'الخانة المعلّمة' : 'الخانات المعلّمة'} بالأحمر.` : 'راجع حسابك، أو أظهر الخطوة التالية.'); return 'no'; }
+    if (S.includes(undefined)) { say('v-wait', 'لم أفهم ما في الخانة الحمراء', note || 'اكتب عددًا أو كسرًا أو عبارة بالرموز الظاهرة في اللوحة.'); return 'wait'; }
+    if (S.includes(false)) { const k = S.filter((x) => x === false).length; say('v-no', 'الإجابة غير صحيحة بعد', note || S.length > 1 ? `${note} راجع ${k === 1 ? 'الخانة المعلّمة' : 'الخانات المعلّمة'} بالأحمر.` : 'راجع حسابك، أو أظهر الخطوة التالية.'); return 'no'; }
     if (S.includes('form')) { say('v-wait', 'القيمة صحيحة، لكنها ليست في أبسط صورة', F.some((f) => f.form === 'factored') ? 'المطلوب أن تكتبها حاصل ضرب عوامل.' : 'أكمل الحساب والتبسيط ثم تحقّق مرة أخرى.'); return 'wait'; }
     say('v-ok', 'إجابة صحيحة', 'قارن طريقتك بالخطوات.'); return 'ok';
   };
